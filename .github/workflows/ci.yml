@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: ShellCheck and syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: |
+          shellcheck --version
+          shellcheck vps-benchmark.sh tests/smoke.sh
+      - name: Syntax check with bash and dash
+        run: |
+          bash -n vps-benchmark.sh
+          dash -n vps-benchmark.sh
+
+  smoke:
+    name: Smoke test (${{ matrix.name }})
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Debian 12, bash
+            image: debian:12
+            run: apt-get update -qq && apt-get install -y -qq jq >/dev/null && sh /src/tests/smoke.sh bash
+          - name: Debian 12, dash, with fio and sysbench
+            image: debian:12
+            run: apt-get update -qq && apt-get install -y -qq jq fio sysbench >/dev/null && sh /src/tests/smoke.sh dash
+          - name: Debian 12, bash, as a normal user
+            image: debian:12
+            run: apt-get update -qq && apt-get install -y -qq jq >/dev/null && runuser -u nobody -- sh /src/tests/smoke.sh bash
+          - name: Ubuntu 24.04, bash, with network tests
+            image: ubuntu:24.04
+            run: apt-get update -qq && apt-get install -y -qq jq curl ca-certificates >/dev/null && sh /src/tests/smoke.sh bash --net
+          - name: Rocky Linux 9, bash
+            image: rockylinux:9
+            run: dnf install -y -q jq >/dev/null && sh /src/tests/smoke.sh bash
+          - name: Alpine 3.20, busybox sh
+            image: alpine:3.20
+            run: apk add --no-cache -q jq && sh /src/tests/smoke.sh sh
+          - name: Alpine 3.20, busybox sh, with fio
+            image: alpine:3.20
+            run: apk add --no-cache -q jq fio && sh /src/tests/smoke.sh sh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run in ${{ matrix.image }}
+        env:
+          IMAGE: ${{ matrix.image }}
+          RUN: ${{ matrix.run }}
+        run: docker run --rm -v "$PWD:/src:ro" "$IMAGE" sh -c "$RUN"
