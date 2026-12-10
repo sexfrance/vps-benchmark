@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.png" alt="vps-benchmark: One-line VPS &amp; Linux server benchmark" width="100%"></p>
+
 # vps-benchmark
 
 [![CI](https://github.com/sexfrance/vps-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/sexfrance/vps-benchmark/actions/workflows/ci.yml)
@@ -14,6 +16,8 @@ scratch: plain POSIX shell, no installs, done in 2 to 3 minutes.
 ```sh
 curl -sL https://velordp.cloud/bench.sh | bash
 ```
+
+<p align="center"><img src="assets/demo.png" alt="vps-benchmark example" width="90%"></p>
 
 ```sh
 wget -qO- https://velordp.cloud/bench.sh | bash
